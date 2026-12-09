@@ -124,7 +124,7 @@ const libecap::Header::Value XEcapDefgzipValue = libecap::Area::FromTempString(E
 const libecap::Header::Value XEcapDefdeflateValue = libecap::Area::FromTempString(EcapDeflate);
 const libecap::Header::Value varyValue = libecap::Area::FromTempString("Accept-Encoding");
 
-const char *ECAP_SERVICE_NAME = "ecap://www.thecacheworks.com/ecap_gzip_deflate";
+const char *ECAP_SERVICE_NAME = "ecap://www.thecacheworks.com/ecap-gzip-deflate";
 const char *ECAP_ERROR_LOG = "/var/log/ecap_gzip_err.log";
 const char *ECAP_COMPRESSION_LOG = "/var/log/ecap_gzip_comp.log";
 
