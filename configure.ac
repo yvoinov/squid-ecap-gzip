@@ -79,6 +79,11 @@ if test "x$ac_cv_path_GREP" = "xno"; then
   AC_MSG_ERROR([grep was not found; install it first])
 fi
 
+AC_PATH_PROGS([GZIP], [pigz gzip], [no])
+AS_IF([test "x$GZIP" = "xno"], [AC_MSG_ERROR([gzip not found])])
+AS_IF([$GZIP -V 2>&1 | $GREP -i pigz >/dev/null 2>&1], [GZIP_ENV="-11"])
+AC_SUBST([GZIP_ENV])
+
 dnl Check STL
 if test "x$ax_cv_cxx_have_stl" = "xno"; then
   AC_MSG_ERROR([STL was not found; it is require to build])
@@ -128,15 +133,15 @@ AC_CHECK_LIB([z], [main],
     [AC_MSG_FAILURE([zlib is not found or unusable])]
 )
 
-dnl Checks for header files.
+dnl Checks for header files
 AC_CHECK_HEADERS([libecap/adapter/service.h], [], [AC_MSG_ERROR([Require libecap/adapter/service.h to build])])
+
 AC_CHECK_HEADERS([zlib.h], [], [AC_MSG_ERROR([Require zlib.h to build])])
 AC_CHECK_HEADERS([sys/time.h], [], [AC_MSG_ERROR([Require sys/time.h to build])])
-AC_CHECK_HEADER([pthread.h])
 
 AC_PATH_TOOL(PKG_CONFIG, pkg-config)
 
-# Libecap compatibility check
+dnl Libecap compatibility check
 if ! $PKG_CONFIG --atleast-version=1.0 libecap; then
     AC_MSG_ERROR(Check PKG_CONFIG_PATH points on libecap.pc dir or get latest libecap from e-cap.org)
 fi

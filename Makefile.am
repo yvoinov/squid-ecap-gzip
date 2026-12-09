@@ -13,6 +13,10 @@ dist-hook:
 	rm -Rf `find $(distdir)/lib -name .d*`
 	rm -Rf `find $(distdir)/lib -name .libs`
 
+dist-gzip: distdir
+	tardir=$(distdir) && $(am__tar) | $(GZIP) $(GZIP_ENV) -c >$(distdir).tar.gz
+	$(am__post_remove_distdir)
+
 EXTRA_DIST = \
 	NOTICE \
 	CREDITS \

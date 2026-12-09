@@ -172,8 +172,8 @@ am__DIST_COMMON = $(srcdir)/Makefile.in $(top_srcdir)/cfgaux/compile \
 	$(top_srcdir)/cfgaux/install-sh $(top_srcdir)/cfgaux/ltmain.sh \
 	$(top_srcdir)/cfgaux/missing AUTHORS COPYING ChangeLog INSTALL \
 	NEWS README cfgaux/compile cfgaux/config.guess \
-	cfgaux/config.sub cfgaux/install-sh cfgaux/ltmain.sh \
-	cfgaux/missing
+	cfgaux/config.sub cfgaux/depcomp cfgaux/install-sh \
+	cfgaux/ltmain.sh cfgaux/missing
 DISTFILES = $(DIST_COMMON) $(DIST_SOURCES) $(TEXINFOS) $(EXTRA_DIST)
 distdir = $(PACKAGE)-$(VERSION)
 top_distdir = $(distdir)
@@ -222,7 +222,6 @@ am__distfiles_prefix =
 # Exists only to be overridden by the user if desired.
 AM_DIST_TAR_IGNORE_STDERR = $(am__tar_ignore_stderr)
 DIST_ARCHIVES = $(distdir).tar.gz
-GZIP_ENV = -9
 DIST_TARGETS = dist-gzip
 # Documentation target run by distcheck, e.g., dvi, pdf or html.  None by
 # default; exists only to be overridden by the user if desired.
@@ -270,6 +269,8 @@ EXEEXT = @EXEEXT@
 FGREP = @FGREP@
 FILECMD = @FILECMD@
 GREP = @GREP@
+GZIP = @GZIP@
+GZIP_ENV = @GZIP_ENV@
 HAVE_CXX11 = @HAVE_CXX11@
 INSTALL = @INSTALL@
 INSTALL_DATA = @INSTALL_DATA@
@@ -674,8 +675,6 @@ am__distdir.tar: distdir
 	  echo "$(distdir).tar: cannot create the distribution archive" >&2; exit 1; }
 
 .INTERMEDIATE: am__distdir.tar
-dist-gzip: am--dist-gzip
-	$(am__post_remove_distdir)
 am--dist-gzip: am__distdir.tar
 	@$(am__ensure_distdir_tar)
 	am__archive=$(distdir).tar.gz; \
@@ -987,6 +986,10 @@ dist-hook:
 	rm -f `find $(distdir)/lib -name *.lo`
 	rm -Rf `find $(distdir)/lib -name .d*`
 	rm -Rf `find $(distdir)/lib -name .libs`
+
+dist-gzip: distdir
+	tardir=$(distdir) && $(am__tar) | $(GZIP) $(GZIP_ENV) -c >$(distdir).tar.gz
+	$(am__post_remove_distdir)
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.
