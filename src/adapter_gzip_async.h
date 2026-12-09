@@ -76,7 +76,7 @@ class Service: public libecap::adapter::Service {
 
 class Cfgtor: public libecap::NamedValueVisitor {
 	public:
-		Cfgtor(Service &aSvc): svc(aSvc) {}
+		Cfgtor(Service &aSvc) : svc(aSvc) {}
 		virtual void visit(const libecap::Name &name, const libecap::Area &value) { svc.setOne(name, value); }
 		Service &svc;
 };
@@ -116,7 +116,7 @@ class Xaction: public libecap::adapter::Xaction {
 			std::vector<unsigned char> data;
 			std::size_t offset;
 
-			OutputChunk(): offset(0) {}
+			OutputChunk() : offset(0) {}
 		};
 
 		struct CompressionContext {
@@ -132,7 +132,7 @@ class Xaction: public libecap::adapter::Xaction {
 			std::size_t compressedSize;
 			bool zstreamInitialized;
 
-			CompressionContext(): finalPending(false), compressionFinished(false), processingFailed(false),
+			CompressionContext() : finalPending(false), compressionFinished(false), processingFailed(false),
 				checksum(crc32(0L, Z_NULL, 0)), originalSize(0), compressedSize(0), zstreamInitialized(false) {
 				zstream.zalloc = Z_NULL;
 				zstream.zfree = Z_NULL;
@@ -145,7 +145,7 @@ class Xaction: public libecap::adapter::Xaction {
 			bool workScheduled;
 			std::atomic<bool> readyScheduled;
 
-			SchedulerContext(): stopped(false), workScheduled(false), readyScheduled(false) {}
+			SchedulerContext() : stopped(false), workScheduled(false), readyScheduled(false) {}
 		};
 
 		enum class OpState { opUndecided, opOn, opComplete, opNever };
@@ -180,7 +180,7 @@ class Xaction: public libecap::adapter::Xaction {
 			bool requestAcceptEncodingGzip;
 			bool requestAcceptEncodingDeflate;
 
-			Controls(): responseReject(true), responseContentTypeOk(false), requestAcceptEncodingOk(false),
+			Controls() : responseReject(true), responseContentTypeOk(false), requestAcceptEncodingOk(false),
 				requestContentLengthOk(false), requestContentXecapOk(true), requestAcceptEncodingGzip(false),
 				requestAcceptEncodingDeflate(false) {}
 		} controlFlags;
