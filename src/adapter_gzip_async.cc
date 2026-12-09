@@ -8,7 +8,7 @@
  * ----------------------------
  * acl gzipmimes rep_mime_type -i "/usr/local/squid/etc/acl.gzipmimes"
  * loadable_modules /usr/local/lib/ecap_adapter_gzip.so
- * ecap_service gzip_service respmod_precache ecap://www.thecacheworks.com/ecap_gzip_deflate [maxsize=16777216] [level=6] [errlog=0] [complog=0] [workers=1-64] bypass=off
+ * ecap_service gzip_service respmod_precache ecap://www.thecacheworks.com/ecap-gzip-deflate [maxsize=16777216] [level=6] [errlog=0] [complog=0] [workers=1-64] bypass=off
  * adaptation_access gzip_service allow gzipmimes
  *
  * Note: You can also specify parameters:
@@ -95,11 +95,12 @@
 #include <algorithm>
 #include <array>
 #include <utility>
-#ifdef HAVE_SYS_TIME_H
-#	include <sys/time.h>
-#else
+
+#if defined HAVE_CONFIG_H && !defined HAVE_SYS_TIME_H
 #	error Require sys/time.h to build.
 #endif
+
+#include <sys/time.h>
 
 namespace {
 
@@ -151,12 +152,14 @@ const std::array<unsigned char, 10> gzipHeader = {{ 31, 139, 8, 0, 0, 0, 0, 0, 0
 
 } /* namespace */
 
-namespace Adapter {
+namespace GzipAdapter {
 
 Service::Service() : MaxSize(0), Level(0), ErrLog(false), CompLog(false),
 	ErrLogName(), CompLogName(), WorkerCount(0), Stopping(false), ActiveWork(0) {}
 
-Service::~Service() { stop(); }
+Service::~Service() {
+	stop();
+}
 
 std::string Service::uri() const { return ECAP_SERVICE_NAME; }
 
@@ -311,7 +314,7 @@ bool Service::wantsUrl(const char *url) const
 	return true;
 }
 
-Adapter::Service::MadeXactionPointer Service::makeXaction(libecap::host::Xaction *hostx)
+GzipAdapter::Service::MadeXactionPointer Service::makeXaction(libecap::host::Xaction *hostx)
 {
 	libecap::shared_ptr<Xaction> x(new Xaction(this, hostx));
 	x->setSelf(x);
@@ -848,14 +851,14 @@ void Xaction::compressionLog(std::size_t orig_size, std::size_t comp_size, doubl
 		file << time(nullptr) << ' ' << orig_size << ' ' << comp_size << ' ' << comp_ratio << ' ' << mime_type << ' ' << comp_type << '\n';
 }
 
-} /* namespace Adapter */
+} /* namespace GzipAdapter */
 
 namespace {
 
 class ServiceRegistrar {
 public:
 	ServiceRegistrar() {
-		libecap::RegisterVersionedService(new Adapter::Service);
+		libecap::RegisterVersionedService(new GzipAdapter::Service);
 	}
 };
 
