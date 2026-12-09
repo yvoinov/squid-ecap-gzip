@@ -809,7 +809,7 @@ void Xaction::finishCompression(bool aAtEnd)
 			compression.outputQueue.push_back(std::move(output));
 		compression.finalPending = false;
 		compression.compressionFinished = true;
-			atEnd = aAtEnd;
+		atEnd = aAtEnd;
 	}
 }
 
@@ -848,6 +848,17 @@ void Xaction::compressionLog(std::size_t orig_size, std::size_t comp_size, doubl
 		file << time(nullptr) << ' ' << orig_size << ' ' << comp_size << ' ' << comp_ratio << ' ' << mime_type << ' ' << comp_type << '\n';
 }
 
-const bool Registered = (libecap::RegisterVersionedService(new Adapter::Service));
-
 } /* namespace Adapter */
+
+namespace {
+
+class ServiceRegistrar {
+public:
+	ServiceRegistrar() {
+		libecap::RegisterVersionedService(new Adapter::Service);
+	}
+};
+
+ServiceRegistrar registered;
+
+} /* namespace */
