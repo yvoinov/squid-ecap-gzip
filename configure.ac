@@ -129,9 +129,10 @@ AC_CHECK_LIB([z], [main],
 )
 
 dnl Checks for header files.
-AC_CHECK_HEADERS([sys/time.h])
-AC_CHECK_HEADERS([libecap/adapter/service.h])
-AC_CHECK_HEADERS([zlib.h])
+AC_CHECK_HEADERS([libecap/adapter/service.h], [], [AC_MSG_ERROR([Require libecap/adapter/service.h to build])])
+AC_CHECK_HEADERS([zlib.h], [], [AC_MSG_ERROR([Require zlib.h to build])])
+AC_CHECK_HEADERS([sys/time.h], [], [AC_MSG_ERROR([Require sys/time.h to build])])
+AC_CHECK_HEADER([pthread.h])
 
 AC_PATH_TOOL(PKG_CONFIG, pkg-config)
 
