@@ -52,7 +52,7 @@ Example:
 ecap_enable on
 acl gzipmimes rep_mime_type -i "/usr/local/squid/etc/acl.gzipmimes"
 loadable_modules /usr/local/lib/ecap_adapter_gzip.so
-ecap_service gzip_service respmod_precache ecap://www.thecacheworks.com/ecap_gzip_deflate [maxsize=16777216] [level=6] [errlog=0] [complog=0] bypass=off
+ecap_service gzip_service respmod_precache ecap://www.thecacheworks.com/ecap-gzip-deflate [maxsize=16777216] [level=6] [errlog=0] [complog=0] bypass=off
 adaptation_access gzip_service allow gzipmimes
 ```
 
