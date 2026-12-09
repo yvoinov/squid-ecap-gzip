@@ -103,7 +103,7 @@ class Xaction: public libecap::adapter::Xaction {
 		virtual void noteVbContentAvailable();
 
 		std::string contentTypeString;
-		static void ErrorLog(const std::string &p_log_entry, bool p_ErrLog, const std::string &p_log_name);
+		static void errorLog(const std::string &log_entry, bool err_log, const std::string &log_name);
 
 	private:
 		friend class Service;
@@ -155,8 +155,8 @@ class Xaction: public libecap::adapter::Xaction {
 		void finishCompression(bool atEnd);
 		void signalReady();
 		void stopVb();
-		void CompressionLog(std::size_t p_origSize, std::size_t p_compSize, double p_compRatio,
-				const std::string &p_Type, const std::string &p_compType);
+		void compressionLog(std::size_t orig_size, std::size_t comp_size, double comp_ratio,
+					const std::string &mime_type, const std::string &comp_type);
 		bool requirementsAreMet();
 		bool gzipInitialize();
 

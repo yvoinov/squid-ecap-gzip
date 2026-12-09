@@ -141,7 +141,8 @@ const char *ERR_WORKER = "Unable to start worker thread: ";
 constexpr long async_event_poll_interval_usec = 10000;
 constexpr std::size_t max_worker_count = 64;
 
-std::size_t defaultWorkerCount() {
+std::size_t defaultWorkerCount()
+{
 	const unsigned int thr_count = std::thread::hardware_concurrency();
 	return thr_count > 0 ? static_cast<std::size_t>(thr_count) : 1;
 }
@@ -152,7 +153,7 @@ const std::array<unsigned char, 10> gzipHeader = {{ 31, 139, 8, 0, 0, 0, 0, 0, 0
 
 namespace Adapter {
 
-Service::Service(): MaxSize(0), Level(0), ErrLog(false), CompLog(false),
+Service::Service() : MaxSize(0), Level(0), ErrLog(false), CompLog(false),
 	ErrLogName(), CompLogName(), WorkerCount(0), Stopping(false), ActiveWork(0) {}
 
 Service::~Service() { stop(); }
@@ -165,7 +166,8 @@ void Service::describe(std::ostream &os) const { os << PACKAGE_NAME; }
 
 bool Service::makesAsyncXactions() const { return true; }
 
-void Service::configure(const libecap::Options &cfg) {
+void Service::configure(const libecap::Options &cfg)
+{
 	Cfgtor cfgtor(*this);
 	cfg.visitEachOption(cfgtor);
 	if (MaxSize == 0)
@@ -180,11 +182,13 @@ void Service::configure(const libecap::Options &cfg) {
 		WorkerCount = defaultWorkerCount();
 }
 
-void Service::reconfigure(const libecap::Options &cfg) {
+void Service::reconfigure(const libecap::Options &cfg)
+{
 	configure(cfg);
 }
 
-void Service::setOne(const libecap::Name &name, const libecap::Area &valArea) {
+void Service::setOne(const libecap::Name &name, const libecap::Area &valArea)
+{
 	std::string value = valArea.toString();
 	if (name == "maxsize") {
 		const int v = std::stoi(value);
@@ -211,10 +215,11 @@ void Service::setOne(const libecap::Name &name, const libecap::Area &valArea) {
 		WorkerCount = static_cast<std::size_t>(std::max(1, std::min(count, static_cast<int>(max_worker_count))));
 	} else if (name == "bypassable") {
 		// Squid passes this parameter; the adapter does not use it.
-	} else Xaction::ErrorLog(ERR_UNSUPP_PARAM + name.image(), ErrLog, ErrLogName);
+	} else Xaction::errorLog(ERR_UNSUPP_PARAM + name.image(), ErrLog, ErrLogName);
 }
 
-void Service::start() {
+void Service::start()
+{
 	{
 		std::lock_guard<std::mutex> lock(WorkMutex);
 		if (!Workers.empty()) return;
@@ -232,14 +237,15 @@ void Service::start() {
 			if (worker.joinable()) worker.join();
 		Workers.clear();
 
-		Xaction::ErrorLog(std::string(ERR_WORKER) + e.what(), ErrLog, ErrLogName);
+		Xaction::errorLog(std::string(ERR_WORKER) + e.what(), ErrLog, ErrLogName);
 		return;
 	}
 
-	Xaction::ErrorLog(ERR_STARTING_MSG, ErrLog, ErrLogName);
+	Xaction::errorLog(ERR_STARTING_MSG, ErrLog, ErrLogName);
 }
 
-void Service::suspend(timeval &timeout) {
+void Service::suspend(timeval &timeout)
+{
 	bool active = false;
 	{
 		std::lock_guard<std::mutex> lock(WorkMutex);
@@ -257,7 +263,8 @@ void Service::suspend(timeval &timeout) {
 	}
 }
 
-void Service::resume() {
+void Service::resume()
+{
 	std::deque<libecap::shared_ptr<Xaction> > readyQueue;
 	{
 		std::lock_guard<std::mutex> lock(ReadyMutex);
@@ -269,7 +276,8 @@ void Service::resume() {
 	}
 }
 
-void Service::stop() {
+void Service::stop()
+{
 	Stopping.store(true, std::memory_order_relaxed);
 	WorkCondition.notify_all();
 
@@ -292,22 +300,26 @@ void Service::stop() {
 	}
 }
 
-void Service::retire() {
+void Service::retire()
+{
 	stop();
 }
 
-bool Service::wantsUrl(const char *url) const {
+bool Service::wantsUrl(const char *url) const
+{
 	static_cast<void>(url);
 	return true;
 }
 
-Adapter::Service::MadeXactionPointer Service::makeXaction(libecap::host::Xaction *hostx) {
+Adapter::Service::MadeXactionPointer Service::makeXaction(libecap::host::Xaction *hostx)
+{
 	libecap::shared_ptr<Xaction> x(new Xaction(this, hostx));
 	x->setSelf(x);
 	return x;
 }
 
-void Service::enqueue(libecap::shared_ptr<Xaction> x) {
+void Service::enqueue(libecap::shared_ptr<Xaction> x)
+{
 	// workScheduled is the single scheduling token for this transaction.
 	// WorkMutex protects both the token and WorkQueue, so only one queue entry may own it at a time.
 	{
@@ -320,7 +332,8 @@ void Service::enqueue(libecap::shared_ptr<Xaction> x) {
 	WorkCondition.notify_one();
 }
 
-void Service::ready(libecap::shared_ptr<Xaction> x) {
+void Service::ready(libecap::shared_ptr<Xaction> x)
+{
 	std::lock_guard<std::mutex> lock(ReadyMutex);
 	if (Stopping.load(std::memory_order_relaxed)) {
 		x->scheduler.readyScheduled.store(false, std::memory_order_relaxed);
@@ -329,7 +342,8 @@ void Service::ready(libecap::shared_ptr<Xaction> x) {
 	ReadyQueue.emplace_back(std::move(x));
 }
 
-void Service::worker() {
+void Service::worker()
+{
 	for (;;) {
 		libecap::shared_ptr<Xaction> x;
 		{
@@ -372,13 +386,13 @@ void Service::worker() {
 	}
 }
 
-void Xaction::setSelf(const libecap::shared_ptr<Xaction> &aSelf) {
+void Xaction::setSelf(const libecap::shared_ptr<Xaction> &aSelf)
+{
 	self = aSelf;
 }
 
-Xaction::Xaction(Service *aService, libecap::host::Xaction *x):
-	service(aService), hostx(x), receivingVb(OpState::opUndecided), sendingAb(OpState::opUndecided), atEnd(false) {
-}
+Xaction::Xaction(Service *aService, libecap::host::Xaction *x) :
+	service(aService), hostx(x), receivingVb(OpState::opUndecided), sendingAb(OpState::opUndecided), atEnd(false) {}
 
 Xaction::~Xaction() {
 	if (compression.zstreamInitialized)
@@ -389,36 +403,39 @@ Xaction::~Xaction() {
 	}
 }
 
-const libecap::Area Xaction::option(const libecap::Name&) const {
+const libecap::Area Xaction::option(const libecap::Name&) const
+{
 	return libecap::Area();
 }
 
-void Xaction::visitEachOption(libecap::NamedValueVisitor&) const {
+void Xaction::visitEachOption(libecap::NamedValueVisitor&) const
+{
 }
 
-bool Xaction::gzipInitialize() {
+bool Xaction::gzipInitialize()
+{
 	int rc;
-	if (controlFlags.requestAcceptEncodingGzip) {
+	if (controlFlags.requestAcceptEncodingGzip)
 		rc = deflateInit2(&compression.zstream, static_cast<int>(service->Level), Z_DEFLATED, -MAX_WBITS, 9, Z_DEFAULT_STRATEGY);
-	} else {
+	else
 		rc = deflateInit(&compression.zstream, static_cast<int>(service->Level));
-	}
 	if (rc == Z_OK) {
 		compression.zstreamInitialized = true;
 		return true;
 	}
 	if (rc == Z_STREAM_ERROR)
-		ErrorLog(ERR_INVALID_PARAM, service->ErrLog, service->ErrLogName);
+		errorLog(ERR_INVALID_PARAM, service->ErrLog, service->ErrLogName);
 	else if (rc == Z_MEM_ERROR)
-		ErrorLog(ERR_INSUFF_MEMORY, service->ErrLog, service->ErrLogName);
+		errorLog(ERR_INSUFF_MEMORY, service->ErrLog, service->ErrLogName);
 	else if (rc == Z_VERSION_ERROR)
-		ErrorLog(ERR_VERSION_ZLIB, service->ErrLog, service->ErrLogName);
+		errorLog(ERR_VERSION_ZLIB, service->ErrLog, service->ErrLogName);
 	else
-		ErrorLog(ERR_UNKNOWN + std::to_string(rc), service->ErrLog, service->ErrLogName);
+		errorLog(ERR_UNKNOWN + std::to_string(rc), service->ErrLog, service->ErrLogName);
 	return false;
 }
 
-void Xaction::start() {
+void Xaction::start()
+{
 	if (hostx->virgin().body()) {
 		receivingVb = OpState::opOn;
 		hostx->vbMake();
@@ -482,7 +499,7 @@ void Xaction::start() {
 		if (gzipInitialize())
 			hostx->useAdapted(adapted);
 		else {
-			ErrorLog(ERR_GZINIT_FAILED, service->ErrLog, service->ErrLogName);
+			errorLog(ERR_GZINIT_FAILED, service->ErrLog, service->ErrLogName);
 			hostx->useVirgin();
 			if (receivingVb == OpState::opOn)
 				receivingVb = OpState::opComplete;
@@ -496,7 +513,8 @@ void Xaction::start() {
 	}
 }
 
-void Xaction::stop() {
+void Xaction::stop()
+{
 	std::lock_guard<std::mutex> lock(compression.queueMutex);
 	scheduler.stopped = true;
 	hostx = nullptr;
@@ -504,7 +522,8 @@ void Xaction::stop() {
 	compression.outputQueue.clear();
 }
 
-void Xaction::resumeHost() {
+void Xaction::resumeHost()
+{
 	libecap::host::Xaction *x;
 	{
 		std::lock_guard<std::mutex> lock(compression.queueMutex);
@@ -514,7 +533,8 @@ void Xaction::resumeHost() {
 	x->resume();
 }
 
-void Xaction::resume() {
+void Xaction::resume()
+{
 	libecap::host::Xaction *x;
 	bool notifyAvailable = false;
 	bool notifyDone = false;
@@ -551,13 +571,15 @@ void Xaction::resume() {
 		x->noteAbContentDone(doneAtEnd);
 }
 
-void Xaction::abDiscard() {
+void Xaction::abDiscard()
+{
 	if (sendingAb != OpState::opUndecided) return;
 	sendingAb = OpState::opNever;
 	stopVb();
 }
 
-void Xaction::abMake() {
+void Xaction::abMake()
+{
 	if (sendingAb != OpState::opUndecided) return;
 	if (!hostx->virgin().body()) return;
 	sendingAb = OpState::opOn;
@@ -574,17 +596,20 @@ void Xaction::abMake() {
 		signalReady();
 }
 
-void Xaction::abMakeMore() {
+void Xaction::abMakeMore()
+{
 	if (receivingVb == OpState::opOn)
 		hostx->vbMakeMore();
 }
 
-void Xaction::abStopMaking() {
+void Xaction::abStopMaking()
+{
 	sendingAb = OpState::opComplete;
 	stopVb();
 }
 
-libecap::Area Xaction::abContent(libecap::size_type offset, libecap::size_type size) {
+libecap::Area Xaction::abContent(libecap::size_type offset, libecap::size_type size)
+{
 	std::lock_guard<std::mutex> lock(compression.queueMutex);
 	if (sendingAb != OpState::opOn || compression.outputQueue.empty())
 		return libecap::Area::FromTempString("");
@@ -597,7 +622,8 @@ libecap::Area Xaction::abContent(libecap::size_type offset, libecap::size_type s
 	return libecap::Area::FromTempBuffer(reinterpret_cast<const char*>(chunk.data.data() + start), returned);
 }
 
-void Xaction::abContentShift(libecap::size_type size) {
+void Xaction::abContentShift(libecap::size_type size)
+{
 	bool more = false;
 	bool done = false;
 	{
@@ -611,13 +637,14 @@ void Xaction::abContentShift(libecap::size_type size) {
 		done = !more && compression.compressionFinished && sendingAb == OpState::opOn;
 	}
 
-	if (more) {
+	if (more)
 		hostx->noteAbContentAvailable();
-	} else if (done)
+	else if (done)
 		signalReady();
 }
 
-void Xaction::noteVbContentDone(bool aAtEnd) {
+void Xaction::noteVbContentDone(bool aAtEnd)
+{
 	{
 		std::lock_guard<std::mutex> lock(compression.queueMutex);
 		if (scheduler.stopped || receivingVb != OpState::opOn) return;
@@ -628,7 +655,8 @@ void Xaction::noteVbContentDone(bool aAtEnd) {
 	signalReady();
 }
 
-void Xaction::noteVbContentAvailable() {
+void Xaction::noteVbContentAvailable()
+{
 	if (receivingVb != OpState::opOn) return;
 	const libecap::Area vb = hostx->vbContent(0, libecap::nsize);
 	if (!vb.size) return;
@@ -646,7 +674,8 @@ void Xaction::noteVbContentAvailable() {
 	signalReady();
 }
 
-bool Xaction::processOne() {
+bool Xaction::processOne()
+{
 	InputChunk input;
 	bool haveInput = false;
 	bool doFinish = false;
@@ -681,7 +710,8 @@ bool Xaction::processOne() {
 	}
 }
 
-void Xaction::processInput(InputChunk &input) {
+void Xaction::processInput(InputChunk &input)
+{
 	if (input.data.empty()) return;
 
 	const std::size_t inputSize = input.data.size();
@@ -703,7 +733,7 @@ void Xaction::processInput(InputChunk &input) {
 
 	const int rc = deflate(&compression.zstream, Z_SYNC_FLUSH);
 	if (rc != Z_OK || compression.zstream.avail_in != 0) {
-		ErrorLog(ERR_UNKNOWN + std::to_string(rc), service->ErrLog, service->ErrLogName);
+		errorLog(ERR_UNKNOWN + std::to_string(rc), service->ErrLog, service->ErrLogName);
 		std::lock_guard<std::mutex> lock(compression.queueMutex);
 		compression.processingFailed = true;
 		compression.inputQueue.clear();
@@ -721,7 +751,8 @@ void Xaction::processInput(InputChunk &input) {
 	}
 }
 
-void Xaction::finishCompression(bool aAtEnd) {
+void Xaction::finishCompression(bool aAtEnd)
+{
 	OutputChunk output;
 	output.data.resize(zlib_overhead);
 	compression.zstream.next_in = Z_NULL;
@@ -731,7 +762,7 @@ void Xaction::finishCompression(bool aAtEnd) {
 
 	const int rc = deflate(&compression.zstream, Z_FINISH);
 	if (rc != Z_STREAM_END) {
-		ErrorLog(ERR_UNKNOWN_2 + std::to_string(rc), service->ErrLog, service->ErrLogName);
+		errorLog(ERR_UNKNOWN_2 + std::to_string(rc), service->ErrLog, service->ErrLogName);
 		if (compression.zstreamInitialized) {
 			deflateEnd(&compression.zstream);
 			compression.zstreamInitialized = false;
@@ -768,7 +799,7 @@ void Xaction::finishCompression(bool aAtEnd) {
 
 	if (service->CompLog) {
 		const double ratio = compression.originalSize > 0 ? 1.0 - static_cast<double>(compression.compressedSize) / static_cast<double>(compression.originalSize) : 0.0;
-		CompressionLog(compression.originalSize, compression.compressedSize, ratio, contentTypeString, controlFlags.requestAcceptEncodingGzip ? EcapGzip : EcapDeflate);
+		compressionLog(compression.originalSize, compression.compressedSize, ratio, contentTypeString, controlFlags.requestAcceptEncodingGzip ? EcapGzip : EcapDeflate);
 	}
 
 	{
@@ -782,7 +813,8 @@ void Xaction::finishCompression(bool aAtEnd) {
 	}
 }
 
-void Xaction::signalReady() {
+void Xaction::signalReady()
+{
 	libecap::shared_ptr<Xaction> x = self.lock();
 	if (!x) return;
 
@@ -793,25 +825,27 @@ void Xaction::signalReady() {
 	service->ready(std::move(x));
 }
 
-void Xaction::stopVb() {
+void Xaction::stopVb()
+{
 	if (receivingVb == OpState::opOn) {
 		hostx->vbStopMaking();
 		receivingVb = OpState::opComplete;
 	}
 }
 
-void Xaction::ErrorLog(const std::string &p_log_entry, bool p_ErrLog, const std::string &p_log_name) {
-	if (!p_ErrLog) return;
-	std::ofstream file(p_log_name, std::ios_base::app | std::ios_base::out);
-	if (file.is_open())
-		file << p_log_entry << '\n';
+void Xaction::errorLog(const std::string &log_entry, bool err_log, const std::string &log_name)
+{
+	if (!err_log) return;
+	std::ofstream file(log_name, std::ios_base::app | std::ios_base::out);
+	if (file.is_open()) file << log_entry << '\n';
 }
 
-void Xaction::CompressionLog(std::size_t p_origSize, std::size_t p_compSize, double p_compRatio,
-		const std::string &p_Type, const std::string &p_compType) {
+void Xaction::compressionLog(std::size_t orig_size, std::size_t comp_size, double comp_ratio,
+		const std::string &mime_type, const std::string &comp_type)
+{
 	std::ofstream file(service->CompLogName, std::ios_base::app | std::ios_base::out);
 	if (file.is_open())
-		file << time(nullptr) << ' ' << p_origSize << ' ' << p_compSize << ' ' << p_compRatio << ' ' << p_Type << ' ' << p_compType << '\n';
+		file << time(nullptr) << ' ' << orig_size << ' ' << comp_size << ' ' << comp_ratio << ' ' << mime_type << ' ' << comp_type << '\n';
 }
 
 const bool Registered = (libecap::RegisterVersionedService(new Adapter::Service));
