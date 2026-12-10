@@ -172,8 +172,8 @@ am__DIST_COMMON = $(srcdir)/Makefile.in $(top_srcdir)/cfgaux/compile \
 	$(top_srcdir)/cfgaux/install-sh $(top_srcdir)/cfgaux/ltmain.sh \
 	$(top_srcdir)/cfgaux/missing AUTHORS COPYING ChangeLog INSTALL \
 	NEWS README cfgaux/compile cfgaux/config.guess \
-	cfgaux/config.sub cfgaux/depcomp cfgaux/install-sh \
-	cfgaux/ltmain.sh cfgaux/missing
+	cfgaux/config.sub cfgaux/install-sh cfgaux/ltmain.sh \
+	cfgaux/missing
 DISTFILES = $(DIST_COMMON) $(DIST_SOURCES) $(TEXINFOS) $(EXTRA_DIST)
 distdir = $(PACKAGE)-$(VERSION)
 top_distdir = $(distdir)
