@@ -58,7 +58,7 @@ AC_CONFIG_FILES([Makefile src/Makefile])
 AM_INIT_AUTOMAKE([subdir-objects])
 AM_MAINTAINER_MODE
 
-LT_INIT
+LT_INIT([disable-static])
 
 dnl http://www.gnu.org/savannah-checkouts/gnu/autoconf/manual/autoconf-2.69/html_node/C_002b_002b-Compiler.html
 : ${CXXFLAGS=""}
